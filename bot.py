@@ -1,3 +1,4 @@
+
 import json
 import urllib.request
 from datetime import datetime, timezone
@@ -12,9 +13,9 @@ def run_bot():
     print("Live Trading: DISABLED")
     print("Leverage: DISABLED")
 
-    print("\nConnecting to Kraken public market data...")
+    print("\nConnecting to Kraken historical market data...")
 
-    url = "https://api.kraken.com/0/public/Ticker?pair=XBTUSD"
+    url = "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60"
 
     try:
         request = urllib.request.Request(
@@ -28,27 +29,57 @@ def run_bot():
         if data.get("error"):
             raise RuntimeError(str(data["error"]))
 
-        ticker = next(iter(data["result"].values()))
+        result = data["result"]
 
-        price = float(ticker["c"][0])
-        high = float(ticker["h"][1])
-        low = float(ticker["l"][1])
-        opening = float(ticker["o"])
+        pair_key = next(key for key in result if key != "last")
+        candles = result[pair_key]
 
-        change = ((price - opening) / opening) * 100
+        if len(candles) < 20:
+            raise RuntimeError("Not enough historical candles received.")
 
-        print("\n--- BITCOIN MARKET DATA ---")
+        closes = [float(candle[4]) for candle in candles]
+
+        last_price = closes[-1]
+        sma_5 = sum(closes[-5:]) / 5
+        sma_20 = sum(closes[-20:]) / 20
+
+        print("\n--- BTC HISTORICAL MARKET DATA ---")
         print(f"Time: {datetime.now(timezone.utc)}")
-        print(f"BTC Price: ${price:,.2f}")
-        print(f"24h High: ${high:,.2f}")
-        print(f"24h Low: ${low:,.2f}")
-        print(f"24h Change: {change:.2f}%")
+        print(f"BTC Price: ${last_price:,.2f}")
+        print(f"Total Candles: {len(candles)}")
+        print("Candle Interval: 1 Hour")
 
-        print("\nMarket data received successfully!")
+        print("\n--- TECHNICAL ANALYSIS ---")
+        print(f"5 Period SMA: ${sma_5:,.2f}")
+        print(f"20 Period SMA: ${sma_20:,.2f}")
+
+        if sma_5 > sma_20:
+            trend = "BULLISH"
+        elif sma_5 < sma_20:
+            trend = "BEARISH"
+        else:
+            trend = "SIDEWAYS"
+
+        print(f"Market Trend: {trend}")
+
+        print("\n--- LAST 5 CANDLES ---")
+
+        for candle in candles[-5:]:
+            candle_time = datetime.fromtimestamp(
+                int(candle[0]), timezone.utc
+            )
+
+            print(
+                f"{candle_time} | "
+                f"Open: ${float(candle[1]):,.2f} | "
+                f"Close: ${float(candle[4]):,.2f}"
+            )
+
+        print("\nMarket analysis completed successfully!")
         print("No real trades were placed.")
 
     except Exception as error:
-        print("\nMarket data connection failed.")
+        print("\nMarket data analysis failed.")
         print(f"Error: {error}")
         raise
 
