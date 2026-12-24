@@ -1,5 +1,5 @@
-
-import ccxt
+import json
+import urllib.request
 from datetime import datetime, timezone
 
 
@@ -12,21 +12,37 @@ def run_bot():
     print("Live Trading: DISABLED")
     print("Leverage: DISABLED")
 
-    print("\nConnecting to Binance public market data...")
+    print("\nConnecting to Kraken public market data...")
+
+    url = "https://api.kraken.com/0/public/Ticker?pair=XBTUSD"
 
     try:
-        exchange = ccxt.binance({
-            "enableRateLimit": True
-        })
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "AI-Crypto-Bot/1.0"}
+        )
 
-        ticker = exchange.fetch_ticker("BTC/USDT")
+        with urllib.request.urlopen(request, timeout=20) as response:
+            data = json.loads(response.read().decode("utf-8"))
+
+        if data.get("error"):
+            raise RuntimeError(str(data["error"]))
+
+        ticker = next(iter(data["result"].values()))
+
+        price = float(ticker["c"][0])
+        high = float(ticker["h"][1])
+        low = float(ticker["l"][1])
+        opening = float(ticker["o"])
+
+        change = ((price - opening) / opening) * 100
 
         print("\n--- BITCOIN MARKET DATA ---")
         print(f"Time: {datetime.now(timezone.utc)}")
-        print(f"BTC Price: ${ticker['last']:,.2f}")
-        print(f"24h High: ${ticker['high']:,.2f}")
-        print(f"24h Low: ${ticker['low']:,.2f}")
-        print(f"24h Change: {ticker['percentage']}%")
+        print(f"BTC Price: ${price:,.2f}")
+        print(f"24h High: ${high:,.2f}")
+        print(f"24h Low: ${low:,.2f}")
+        print(f"24h Change: {change:.2f}%")
 
         print("\nMarket data received successfully!")
         print("No real trades were placed.")
