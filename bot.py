@@ -3,6 +3,9 @@ import json
 import urllib.request
 from datetime import datetime, timezone
 
+STARTING_BALANCE = 10.00
+TRADE_SIZE_PERCENT = 10
+
 
 def get_market_data():
     url = "https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=60"
@@ -44,7 +47,6 @@ def calculate_rsi(prices, period=14):
 
 
 def analyze_market(candles):
-    # Incomplete candle ko ignore karenge
     closed_candles = candles[:-1]
 
     closes = [float(candle[4]) for candle in closed_candles]
@@ -61,10 +63,8 @@ def analyze_market(candles):
     sma_20 = sum(closes[-20:]) / 20
 
     rsi = calculate_rsi(closes)
-
     price = closes[-1]
 
-    # Recent 20-candle average price range
     ranges = [
         (highs[i] - lows[i]) / closes[i] * 100
         for i in range(-20, 0)
@@ -82,11 +82,9 @@ def analyze_market(candles):
     if previous_sma_5 <= previous_sma_20 and sma_5 > sma_20:
         signal = "BUY"
         reason = "Bullish SMA crossover detected."
-
     elif previous_sma_5 >= previous_sma_20 and sma_5 < sma_20:
         signal = "SELL"
         reason = "Bearish SMA crossover detected."
-
     else:
         signal = "HOLD"
         reason = "No new SMA crossover detected."
@@ -95,7 +93,6 @@ def analyze_market(candles):
 
     if rsi >= 70:
         warnings.append("RSI indicates overbought conditions.")
-
     elif rsi <= 30:
         warnings.append("RSI indicates oversold conditions.")
 
@@ -115,6 +112,58 @@ def analyze_market(candles):
     }
 
 
+def paper_trade(signal, price, account):
+    print("\n--- PAPER TRADING ---")
+
+    if signal == "BUY" and account["position"] is None:
+        trade_amount = account["balance"] * TRADE_SIZE_PERCENT / 100
+
+        if trade_amount <= 0:
+            print("Insufficient virtual balance.")
+            return
+
+        quantity = trade_amount / price
+
+        account["balance"] -= trade_amount
+        account["position"] = {
+            "entry_price": price,
+            "quantity": quantity,
+            "invested": trade_amount
+        }
+
+        print("PAPER BUY EXECUTED")
+        print(f"Entry Price: ${price:,.2f}")
+        print(f"Virtual Investment: ${trade_amount:.2f}")
+
+    elif signal == "SELL" and account["position"] is not None:
+        position = account["position"]
+
+        sale_value = position["quantity"] * price
+        profit_loss = sale_value - position["invested"]
+
+        account["balance"] += sale_value
+        account["position"] = None
+
+        print("PAPER SELL EXECUTED")
+        print(f"Exit Price: ${price:,.2f}")
+        print(f"Virtual Profit/Loss: ${profit_loss:.4f}")
+
+    else:
+        print("No paper trade executed.")
+        print("Reason: Signal or open position does not allow a trade.")
+
+    position_value = 0
+
+    if account["position"] is not None:
+        position_value = account["position"]["quantity"] * price
+
+    total_equity = account["balance"] + position_value
+
+    print(f"Available Balance: ${account['balance']:.2f}")
+    print(f"Open Position Value: ${position_value:.4f}")
+    print(f"Total Virtual Equity: ${total_equity:.4f}")
+
+
 def run_bot():
     print("=" * 45)
     print("RE TRADE - AI CRYPTO TRADING BOT")
@@ -123,6 +172,11 @@ def run_bot():
     print("Mode: PAPER TRADING")
     print("Live Trading: DISABLED")
     print("Leverage: DISABLED")
+
+    account = {
+        "balance": STARTING_BALANCE,
+        "position": None
+    }
 
     try:
         print("\nConnecting to Kraken market data...")
@@ -151,7 +205,13 @@ def run_bot():
         else:
             print("No warning from current indicator checks.")
 
-        print("\nAnalysis completed successfully!")
+        paper_trade(
+            analysis["signal"],
+            analysis["price"],
+            account
+        )
+
+        print("\nPaper trading test completed.")
         print("No real trades were placed.")
 
     except Exception as error:
