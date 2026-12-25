@@ -1,10 +1,40 @@
 
 import json
+import os
 import urllib.request
 from datetime import datetime, timezone
 
+STATE_FILE = "state.json"
 STARTING_BALANCE = 10.00
 TRADE_SIZE_PERCENT = 10
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def load_state():
+    if not os.path.exists(STATE_FILE):
+        return {
+            "balance": STARTING_BALANCE,
+            "position": None,
+            "trade_history": []
+        }
+
+    with open(STATE_FILE, "r") as file:
+        state = json.load(file)
+
+    required = ["balance", "position", "trade_history"]
+
+    if not all(key in state for key in required):
+        raise RuntimeError("Invalid state.json structure.")
+
+    return state
+
+
+def save_state(account):
+    with open(STATE_FILE, "w") as file:
+        json.dump(account, file, indent=4)
 
 
 def get_market_data():
@@ -82,9 +112,11 @@ def analyze_market(candles):
     if previous_sma_5 <= previous_sma_20 and sma_5 > sma_20:
         signal = "BUY"
         reason = "Bullish SMA crossover detected."
+
     elif previous_sma_5 >= previous_sma_20 and sma_5 < sma_20:
         signal = "SELL"
         reason = "Bearish SMA crossover detected."
+
     else:
         signal = "HOLD"
         reason = "No new SMA crossover detected."
@@ -116,7 +148,9 @@ def paper_trade(signal, price, account):
     print("\n--- PAPER TRADING ---")
 
     if signal == "BUY" and account["position"] is None:
-        trade_amount = account["balance"] * TRADE_SIZE_PERCENT / 100
+        trade_amount = round(
+            account["balance"] * TRADE_SIZE_PERCENT / 100, 8
+        )
 
         if trade_amount <= 0:
             print("Insufficient virtual balance.")
@@ -124,16 +158,28 @@ def paper_trade(signal, price, account):
 
         quantity = trade_amount / price
 
-        account["balance"] -= trade_amount
+        account["balance"] = round(
+            account["balance"] - trade_amount, 8
+        )
+
         account["position"] = {
             "entry_price": price,
             "quantity": quantity,
-            "invested": trade_amount
+            "invested": trade_amount,
+            "entry_time": now()
         }
+
+        account["trade_history"].append({
+            "type": "BUY",
+            "price": price,
+            "quantity": quantity,
+            "amount": trade_amount,
+            "time": now()
+        })
 
         print("PAPER BUY EXECUTED")
         print(f"Entry Price: ${price:,.2f}")
-        print(f"Virtual Investment: ${trade_amount:.2f}")
+        print(f"Investment: ${trade_amount:.4f}")
 
     elif signal == "SELL" and account["position"] is not None:
         position = account["position"]
@@ -141,7 +187,19 @@ def paper_trade(signal, price, account):
         sale_value = position["quantity"] * price
         profit_loss = sale_value - position["invested"]
 
-        account["balance"] += sale_value
+        account["balance"] = round(
+            account["balance"] + sale_value, 8
+        )
+
+        account["trade_history"].append({
+            "type": "SELL",
+            "price": price,
+            "quantity": position["quantity"],
+            "amount": sale_value,
+            "profit_loss": round(profit_loss, 8),
+            "time": now()
+        })
+
         account["position"] = None
 
         print("PAPER SELL EXECUTED")
@@ -159,33 +217,33 @@ def paper_trade(signal, price, account):
 
     total_equity = account["balance"] + position_value
 
-    print(f"Available Balance: ${account['balance']:.2f}")
+    print(f"Available Balance: ${account['balance']:.4f}")
     print(f"Open Position Value: ${position_value:.4f}")
     print(f"Total Virtual Equity: ${total_equity:.4f}")
+    print(f"Completed/Recorded Events: {len(account['trade_history'])}")
 
 
 def run_bot():
     print("=" * 45)
-    print("RE TRADE - AI CRYPTO TRADING BOT")
+    print("RE TRADE - CRYPTO TRADING BOT")
     print("=" * 45)
 
     print("Mode: PAPER TRADING")
     print("Live Trading: DISABLED")
     print("Leverage: DISABLED")
 
-    account = {
-        "balance": STARTING_BALANCE,
-        "position": None
-    }
-
     try:
+        account = load_state()
+
+        print(f"\nPrevious Virtual Balance: ${account['balance']:.4f}")
+
         print("\nConnecting to Kraken market data...")
 
         candles = get_market_data()
         analysis = analyze_market(candles)
 
         print("\n--- MARKET ANALYSIS ---")
-        print(f"Time: {datetime.now(timezone.utc)}")
+        print(f"Time: {now()}")
         print(f"BTC Price: ${analysis['price']:,.2f}")
         print(f"SMA 5: ${analysis['sma_5']:,.2f}")
         print(f"SMA 20: ${analysis['sma_20']:,.2f}")
@@ -211,7 +269,10 @@ def run_bot():
             account
         )
 
-        print("\nPaper trading test completed.")
+        save_state(account)
+
+        print("\nVirtual account saved to state.json.")
+        print("Paper trading completed successfully.")
         print("No real trades were placed.")
 
     except Exception as error:
