@@ -5,12 +5,21 @@ import urllib.request
 from datetime import datetime, timezone
 
 STATE_FILE = "state.json"
+
 STARTING_BALANCE = 10.00
 TRADE_SIZE_PERCENT = 10
+
+STOP_LOSS_PERCENT = 2
+TAKE_PROFIT_PERCENT = 4
+DAILY_MAX_LOSS_PERCENT = 2
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def today():
+    return datetime.now(timezone.utc).date().isoformat()
 
 
 def load_state():
@@ -18,7 +27,10 @@ def load_state():
         return {
             "balance": STARTING_BALANCE,
             "position": None,
-            "trade_history": []
+            "trade_history": [],
+            "daily_date": None,
+            "daily_start_equity": None,
+            "daily_loss_limit_hit": False
         }
 
     with open(STATE_FILE, "r") as file:
@@ -28,6 +40,11 @@ def load_state():
 
     if not all(key in state for key in required):
         raise RuntimeError("Invalid state.json structure.")
+
+    # Preserve existing account and add new risk settings.
+    state.setdefault("daily_date", None)
+    state.setdefault("daily_start_equity", None)
+    state.setdefault("daily_loss_limit_hit", False)
 
     return state
 
@@ -144,83 +161,192 @@ def analyze_market(candles):
     }
 
 
-def paper_trade(signal, price, account):
-    print("\n--- PAPER TRADING ---")
-
-    if signal == "BUY" and account["position"] is None:
-        trade_amount = round(
-            account["balance"] * TRADE_SIZE_PERCENT / 100, 8
-        )
-
-        if trade_amount <= 0:
-            print("Insufficient virtual balance.")
-            return
-
-        quantity = trade_amount / price
-
-        account["balance"] = round(
-            account["balance"] - trade_amount, 8
-        )
-
-        account["position"] = {
-            "entry_price": price,
-            "quantity": quantity,
-            "invested": trade_amount,
-            "entry_time": now()
-        }
-
-        account["trade_history"].append({
-            "type": "BUY",
-            "price": price,
-            "quantity": quantity,
-            "amount": trade_amount,
-            "time": now()
-        })
-
-        print("PAPER BUY EXECUTED")
-        print(f"Entry Price: ${price:,.2f}")
-        print(f"Investment: ${trade_amount:.4f}")
-
-    elif signal == "SELL" and account["position"] is not None:
-        position = account["position"]
-
-        sale_value = position["quantity"] * price
-        profit_loss = sale_value - position["invested"]
-
-        account["balance"] = round(
-            account["balance"] + sale_value, 8
-        )
-
-        account["trade_history"].append({
-            "type": "SELL",
-            "price": price,
-            "quantity": position["quantity"],
-            "amount": sale_value,
-            "profit_loss": round(profit_loss, 8),
-            "time": now()
-        })
-
-        account["position"] = None
-
-        print("PAPER SELL EXECUTED")
-        print(f"Exit Price: ${price:,.2f}")
-        print(f"Virtual Profit/Loss: ${profit_loss:.4f}")
-
-    else:
-        print("No paper trade executed.")
-        print("Reason: Signal or open position does not allow a trade.")
-
+def calculate_equity(account, price):
     position_value = 0
 
     if account["position"] is not None:
-        position_value = account["position"]["quantity"] * price
+        position_value = (
+            account["position"]["quantity"] * price
+        )
+
+    return account["balance"] + position_value
+
+
+def close_position(account, price, reason):
+    position = account["position"]
+
+    sale_value = position["quantity"] * price
+    profit_loss = sale_value - position["invested"]
+
+    account["balance"] = round(
+        account["balance"] + sale_value, 8
+    )
+
+    account["trade_history"].append({
+        "type": "SELL",
+        "reason": reason,
+        "price": price,
+        "quantity": position["quantity"],
+        "amount": sale_value,
+        "profit_loss": round(profit_loss, 8),
+        "time": now()
+    })
+
+    account["position"] = None
+
+    print(f"\nPAPER SELL EXECUTED: {reason}")
+    print(f"Exit Price: ${price:,.2f}")
+    print(f"Virtual Profit/Loss: ${profit_loss:.4f}")
+
+
+def paper_trade(signal, price, account):
+    print("\n--- PAPER TRADING ---")
+
+    current_day = today()
+    equity = calculate_equity(account, price)
+
+    # Start a new daily risk period when UTC date changes.
+    if account["daily_date"] != current_day:
+        account["daily_date"] = current_day
+        account["daily_start_equity"] = equity
+        account["daily_loss_limit_hit"] = False
+
+        print("New daily risk period started.")
+
+    if account["daily_start_equity"] is None:
+        account["daily_start_equity"] = equity
+
+    daily_start = account["daily_start_equity"]
+    daily_loss = daily_start - equity
+    daily_loss_limit = (
+        daily_start * DAILY_MAX_LOSS_PERCENT / 100
+    )
+
+    # Daily loss protection.
+    if daily_loss >= daily_loss_limit:
+        if account["position"] is not None:
+            close_position(
+                account,
+                price,
+                "DAILY MAXIMUM LOSS"
+            )
+
+        account["daily_loss_limit_hit"] = True
+
+    if account["daily_loss_limit_hit"]:
+        print("DAILY LOSS LIMIT REACHED.")
+        print("Trading paused until the next UTC day.")
+
+    else:
+        position = account["position"]
+        risk_exit = False
+
+        # Stop Loss and Take Profit checks.
+        if position is not None:
+            entry_price = position["entry_price"]
+
+            stop_price = entry_price * (
+                1 - STOP_LOSS_PERCENT / 100
+            )
+
+            target_price = entry_price * (
+                1 + TAKE_PROFIT_PERCENT / 100
+            )
+
+            if price <= stop_price:
+                close_position(
+                    account,
+                    price,
+                    "STOP LOSS"
+                )
+                risk_exit = True
+
+            elif price >= target_price:
+                close_position(
+                    account,
+                    price,
+                    "TAKE PROFIT"
+                )
+                risk_exit = True
+
+        # Do not immediately reopen after a risk exit.
+        if not risk_exit:
+
+            if signal == "BUY" and account["position"] is None:
+                trade_amount = round(
+                    account["balance"] * TRADE_SIZE_PERCENT / 100,
+                    8
+                )
+
+                if trade_amount <= 0:
+                    print("Insufficient virtual balance.")
+
+                else:
+                    quantity = trade_amount / price
+
+                    account["balance"] = round(
+                        account["balance"] - trade_amount, 8
+                    )
+
+                    account["position"] = {
+                        "entry_price": price,
+                        "quantity": quantity,
+                        "invested": trade_amount,
+                        "entry_time": now()
+                    }
+
+                    account["trade_history"].append({
+                        "type": "BUY",
+                        "price": price,
+                        "quantity": quantity,
+                        "amount": trade_amount,
+                        "time": now()
+                    })
+
+                    print("PAPER BUY EXECUTED")
+                    print(f"Entry Price: ${price:,.2f}")
+                    print(f"Investment: ${trade_amount:.4f}")
+
+            elif signal == "SELL" and account["position"] is not None:
+                close_position(
+                    account,
+                    price,
+                    "SELL SIGNAL"
+                )
+
+            else:
+                print("No paper trade executed.")
+
+    # Final account report.
+    position_value = 0
+
+    if account["position"] is not None:
+        position_value = (
+            account["position"]["quantity"] * price
+        )
 
     total_equity = account["balance"] + position_value
 
+    daily_loss = max(
+        0,
+        account["daily_start_equity"] - total_equity
+    )
+
+    print("\n--- RISK STATUS ---")
+    print(f"Stop Loss: {STOP_LOSS_PERCENT}%")
+    print(f"Take Profit: {TAKE_PROFIT_PERCENT}%")
+    print(f"Daily Loss Limit: {DAILY_MAX_LOSS_PERCENT}%")
+    print(f"Daily Loss So Far: ${daily_loss:.4f}")
+    print(
+        "Daily Trading Status: "
+        + ("PAUSED" if account["daily_loss_limit_hit"] else "ACTIVE")
+    )
+
+    print("\n--- ACCOUNT STATUS ---")
     print(f"Available Balance: ${account['balance']:.4f}")
     print(f"Open Position Value: ${position_value:.4f}")
     print(f"Total Virtual Equity: ${total_equity:.4f}")
-    print(f"Completed/Recorded Events: {len(account['trade_history'])}")
+    print(f"Recorded Events: {len(account['trade_history'])}")
 
 
 def run_bot():
@@ -235,7 +361,10 @@ def run_bot():
     try:
         account = load_state()
 
-        print(f"\nPrevious Virtual Balance: ${account['balance']:.4f}")
+        print(
+            f"\nPrevious Virtual Balance: "
+            f"${account['balance']:.4f}"
+        )
 
         print("\nConnecting to Kraken market data...")
 
