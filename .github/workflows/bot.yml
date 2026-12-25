@@ -1,9 +1,17 @@
+
 name: AI Crypto Bot
 
 on:
   workflow_dispatch:
   schedule:
     - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: re-trade-paper-bot
+  cancel-in-progress: false
 
 jobs:
   run-bot:
@@ -23,3 +31,15 @@ jobs:
 
       - name: Run paper trading bot
         run: python bot.py
+
+      - name: Save paper trading state
+        run: |
+          if [ -f state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update Re Trade paper trading state"
+              git push
+            fi
+          fi
