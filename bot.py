@@ -5,6 +5,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 STATE_FILE = "state.json"
+DASHBOARD_FILE = "dashboard.json"
 
 STARTING_BALANCE = 10.00
 TRADE_SIZE_PERCENT = 10
@@ -41,7 +42,6 @@ def load_state():
     if not all(key in state for key in required):
         raise RuntimeError("Invalid state.json structure.")
 
-    # Preserve existing account and add new risk settings.
     state.setdefault("daily_date", None)
     state.setdefault("daily_start_equity", None)
     state.setdefault("daily_loss_limit_hit", False)
@@ -205,7 +205,6 @@ def paper_trade(signal, price, account):
     current_day = today()
     equity = calculate_equity(account, price)
 
-    # Start a new daily risk period when UTC date changes.
     if account["daily_date"] != current_day:
         account["daily_date"] = current_day
         account["daily_start_equity"] = equity
@@ -222,7 +221,6 @@ def paper_trade(signal, price, account):
         daily_start * DAILY_MAX_LOSS_PERCENT / 100
     )
 
-    # Daily loss protection.
     if daily_loss >= daily_loss_limit:
         if account["position"] is not None:
             close_position(
@@ -241,7 +239,6 @@ def paper_trade(signal, price, account):
         position = account["position"]
         risk_exit = False
 
-        # Stop Loss and Take Profit checks.
         if position is not None:
             entry_price = position["entry_price"]
 
@@ -269,7 +266,6 @@ def paper_trade(signal, price, account):
                 )
                 risk_exit = True
 
-        # Do not immediately reopen after a risk exit.
         if not risk_exit:
 
             if signal == "BUY" and account["position"] is None:
@@ -317,7 +313,6 @@ def paper_trade(signal, price, account):
             else:
                 print("No paper trade executed.")
 
-    # Final account report.
     position_value = 0
 
     if account["position"] is not None:
@@ -347,6 +342,69 @@ def paper_trade(signal, price, account):
     print(f"Open Position Value: ${position_value:.4f}")
     print(f"Total Virtual Equity: ${total_equity:.4f}")
     print(f"Recorded Events: {len(account['trade_history'])}")
+
+
+def save_dashboard(account, analysis):
+    price = analysis["price"]
+    position = account["position"]
+
+    position_value = 0
+    unrealized_pnl = 0
+
+    if position is not None:
+        position_value = position["quantity"] * price
+        unrealized_pnl = position_value - position["invested"]
+
+    total_equity = account["balance"] + position_value
+    daily_start = account["daily_start_equity"] or total_equity
+
+    daily_pnl = total_equity - daily_start
+
+    dashboard_data = {
+        "last_updated": now(),
+        "mode": "PAPER TRADING",
+        "live_trading": False,
+        "leverage": False,
+        "market": {
+            "symbol": "BTC/USD",
+            "price": price,
+            "sma_5": analysis["sma_5"],
+            "sma_20": analysis["sma_20"],
+            "rsi": analysis["rsi"],
+            "trend": analysis["trend"],
+            "volatility": analysis["volatility"],
+            "signal": analysis["signal"],
+            "reason": analysis["reason"],
+            "warnings": analysis["warnings"]
+        },
+        "account": {
+            "starting_balance": STARTING_BALANCE,
+            "balance": account["balance"],
+            "position_value": position_value,
+            "total_equity": total_equity,
+            "open_positions": 1 if position else 0,
+            "today_pnl": daily_pnl,
+            "unrealized_pnl": unrealized_pnl
+        },
+        "position": position,
+        "risk": {
+            "stop_loss_percent": STOP_LOSS_PERCENT,
+            "take_profit_percent": TAKE_PROFIT_PERCENT,
+            "daily_max_loss_percent": DAILY_MAX_LOSS_PERCENT,
+            "daily_loss_so_far": max(0, -daily_pnl),
+            "daily_status": (
+                "PAUSED"
+                if account["daily_loss_limit_hit"]
+                else "ACTIVE"
+            )
+        },
+        "trade_history": account["trade_history"][-10:][::-1]
+    }
+
+    with open(DASHBOARD_FILE, "w") as file:
+        json.dump(dashboard_data, file, indent=4)
+
+    print("\nDashboard data saved to dashboard.json.")
 
 
 def run_bot():
@@ -399,6 +457,7 @@ def run_bot():
         )
 
         save_state(account)
+        save_dashboard(account, analysis)
 
         print("\nVirtual account saved to state.json.")
         print("Paper trading completed successfully.")
