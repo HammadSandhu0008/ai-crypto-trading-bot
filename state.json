@@ -1,5 +1,8 @@
 {
     "balance": 10.0,
     "position": null,
-    "trade_history": []
+    "trade_history": [],
+    "daily_date": "2026-12-25",
+    "daily_start_equity": 10.0,
+    "daily_loss_limit_hit": false
 }
