@@ -1,7 +1,20 @@
 {
-    "balance": 10.0,
-    "position": null,
-    "trade_history": [],
+    "balance": 9.0,
+    "position": {
+        "entry_price": 49968.8,
+        "quantity": 2.0012487792382446e-05,
+        "invested": 1.0,
+        "entry_time": "2026-12-26T02:46:23.163361+00:00"
+    },
+    "trade_history": [
+        {
+            "type": "BUY",
+            "price": 49968.8,
+            "quantity": 2.0012487792382446e-05,
+            "amount": 1.0,
+            "time": "2026-12-26T02:46:23.163365+00:00"
+        }
+    ],
     "daily_date": "2026-12-26",
     "daily_start_equity": 10.0,
     "daily_loss_limit_hit": false
