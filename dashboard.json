@@ -1,43 +1,47 @@
 {
-    "last_updated": "2026-12-27T01:53:33.385747+00:00",
+    "last_updated": "2026-12-27T02:46:02.866685+00:00",
     "mode": "PAPER TRADING",
     "live_trading": false,
     "leverage": false,
     "market": {
         "symbol": "BTC/USD",
-        "price": 49191.5,
-        "sma_5": 49260.520000000004,
-        "sma_20": 49240.37,
-        "rsi": 44.776440240756585,
-        "trend": "BULLISH",
-        "volatility": 0.5433496148751367,
-        "signal": "HOLD",
-        "reason": "No new SMA crossover detected.",
+        "price": 49245.3,
+        "sma_5": 49229.020000000004,
+        "sma_20": 49254.25,
+        "rsi": 50.19227924863202,
+        "trend": "BEARISH",
+        "volatility": 0.5395377565715284,
+        "signal": "SELL",
+        "reason": "Bearish SMA crossover detected.",
         "warnings": []
     },
     "account": {
         "starting_balance": 10.0,
-        "balance": 8.98220849,
-        "position_value": 0.9950476253289514,
-        "total_equity": 9.97725611532895,
-        "open_positions": 1,
-        "today_pnl": -0.0021563090546141694,
-        "unrealized_pnl": -0.0029755446710485467
+        "balance": 9.97834438,
+        "position_value": 0,
+        "total_equity": 9.97834438,
+        "open_positions": 0,
+        "today_pnl": -0.0010680443835653364,
+        "unrealized_pnl": 0
     },
-    "position": {
-        "entry_price": 49338.6,
-        "quantity": 2.0228039911955346e-05,
-        "invested": 0.99802317,
-        "entry_time": "2026-12-26T18:42:44.272103+00:00"
-    },
+    "position": null,
     "risk": {
         "stop_loss_percent": 2,
         "take_profit_percent": 4,
         "daily_max_loss_percent": 2,
-        "daily_loss_so_far": 0.0021563090546141694,
+        "daily_loss_so_far": 0.0010680443835653364,
         "daily_status": "ACTIVE"
     },
     "trade_history": [
+        {
+            "type": "SELL",
+            "reason": "SELL SIGNAL",
+            "price": 49245.3,
+            "quantity": 2.0228039911955346e-05,
+            "amount": 0.9961358938762147,
+            "profit_loss": -0.00188728,
+            "time": "2026-12-27T02:46:02.866422+00:00"
+        },
         {
             "type": "BUY",
             "price": 49338.6,
