@@ -1,30 +1,35 @@
 {
-    "last_updated": "2026-12-30T22:37:41.951541+00:00",
+    "last_updated": "2026-12-30T23:34:12.631569+00:00",
     "mode": "PAPER TRADING",
     "live_trading": false,
     "leverage": false,
     "market": {
         "symbol": "BTC/USD",
-        "price": 48833.4,
-        "sma_5": 48413.2,
-        "sma_20": 48525.735,
-        "rsi": 54.754562275514274,
-        "trend": "BEARISH",
-        "volatility": 0.832793281961384,
-        "signal": "HOLD",
-        "reason": "No new SMA crossover detected.",
+        "price": 49594.4,
+        "sma_5": 48659.08,
+        "sma_20": 48596.655,
+        "rsi": 62.30845951582199,
+        "trend": "BULLISH",
+        "volatility": 0.8996485248434196,
+        "signal": "BUY",
+        "reason": "Bullish SMA crossover detected.",
         "warnings": []
     },
     "account": {
         "starting_balance": 10.0,
-        "balance": 9.96151932,
-        "position_value": 0,
+        "balance": 8.96536739,
+        "position_value": 0.9961519300000001,
         "total_equity": 9.96151932,
-        "open_positions": 0,
+        "open_positions": 1,
         "today_pnl": -0.008117479999999233,
-        "unrealized_pnl": 0
+        "unrealized_pnl": 1.1102230246251565e-16
     },
-    "position": null,
+    "position": {
+        "entry_price": 49594.4,
+        "quantity": 2.008597603761715e-05,
+        "invested": 0.99615193,
+        "entry_time": "2026-12-30T23:34:12.631301+00:00"
+    },
     "risk": {
         "stop_loss_percent": 2,
         "take_profit_percent": 4,
@@ -33,6 +38,13 @@
         "daily_status": "ACTIVE"
     },
     "trade_history": [
+        {
+            "type": "BUY",
+            "price": 49594.4,
+            "quantity": 2.008597603761715e-05,
+            "amount": 0.99615193,
+            "time": "2026-12-30T23:34:12.631305+00:00"
+        },
         {
             "type": "SELL",
             "reason": "SELL SIGNAL",
@@ -105,13 +117,6 @@
             "amount": 0.9802316645586846,
             "profit_loss": -0.01976834,
             "time": "2026-12-26T04:43:54.882079+00:00"
-        },
-        {
-            "type": "BUY",
-            "price": 49968.8,
-            "quantity": 2.0012487792382446e-05,
-            "amount": 1.0,
-            "time": "2026-12-26T02:46:23.163365+00:00"
         }
     ]
 }
