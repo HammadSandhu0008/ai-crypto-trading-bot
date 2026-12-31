@@ -1,16 +1,16 @@
 {
-    "last_updated": "2026-12-31T08:27:28.981718+00:00",
+    "last_updated": "2026-12-31T09:21:44.896100+00:00",
     "mode": "PAPER TRADING",
     "live_trading": false,
     "leverage": false,
     "market": {
         "symbol": "BTC/USD",
-        "price": 51212.4,
-        "sma_5": 51169.82,
-        "sma_20": 49706.155,
-        "rsi": 81.46715586597128,
+        "price": 50939.3,
+        "sma_5": 51145.159999999996,
+        "sma_20": 49821.675,
+        "rsi": 78.25523874227738,
         "trend": "BULLISH",
-        "volatility": 1.0352648293973425,
+        "volatility": 1.0450792656122883,
         "signal": "HOLD",
         "reason": "No new SMA crossover detected.",
         "warnings": [
@@ -20,11 +20,11 @@
     "account": {
         "starting_balance": 10.0,
         "balance": 8.96536739,
-        "position_value": 1.0286510392288646,
-        "total_equity": 9.994018429228866,
+        "position_value": 1.0231655591729913,
+        "total_equity": 9.988532949172992,
         "open_positions": 1,
-        "today_pnl": 0.0254750434085107,
-        "unrealized_pnl": 0.032499109228864564
+        "today_pnl": 0.019989563352636353,
+        "unrealized_pnl": 0.027013629172991327
     },
     "position": {
         "entry_price": 49594.4,
