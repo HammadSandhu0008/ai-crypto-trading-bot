@@ -1,11 +1,6 @@
 {
-    "balance": 8.95650585,
-    "position": {
-        "entry_price": 49518.6,
-        "quantity": 2.0096838763616097e-05,
-        "invested": 0.99516732,
-        "entry_time": "2027-01-01T11:16:35.646064+00:00"
-    },
+    "balance": 9.94199051,
+    "position": null,
     "trade_history": [
         {
             "type": "BUY",
@@ -109,6 +104,15 @@
             "quantity": 2.0096838763616097e-05,
             "amount": 0.99516732,
             "time": "2027-01-01T11:16:35.646068+00:00"
+        },
+        {
+            "type": "SELL",
+            "reason": "SELL SIGNAL",
+            "price": 49036.8,
+            "quantity": 2.0096838763616097e-05,
+            "amount": 0.9854846630836899,
+            "profit_loss": -0.00968266,
+            "time": "2027-01-01T16:43:40.790308+00:00"
         }
     ],
     "daily_date": "2027-01-01",
