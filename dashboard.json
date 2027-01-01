@@ -1,16 +1,16 @@
 {
-    "last_updated": "2026-12-31T23:32:15.901342+00:00",
+    "last_updated": "2027-01-01T00:55:04.227534+00:00",
     "mode": "PAPER TRADING",
     "live_trading": false,
     "leverage": false,
     "market": {
         "symbol": "BTC/USD",
-        "price": 49537.6,
-        "sma_5": 49288.42,
-        "sma_20": 50309.479999999996,
-        "rsi": 25.691096389303098,
+        "price": 49331.0,
+        "sma_5": 49342.62,
+        "sma_20": 50222.9,
+        "rsi": 24.86989222039412,
         "trend": "BEARISH",
-        "volatility": 0.832715906690885,
+        "volatility": 0.8310605653586309,
         "signal": "HOLD",
         "reason": "No new SMA crossover detected.",
         "warnings": [
@@ -23,7 +23,7 @@
         "position_value": 0,
         "total_equity": 9.95167317,
         "open_positions": 0,
-        "today_pnl": -0.016870215820356194,
+        "today_pnl": 0.0,
         "unrealized_pnl": 0
     },
     "position": null,
@@ -31,7 +31,7 @@
         "stop_loss_percent": 2,
         "take_profit_percent": 4,
         "daily_max_loss_percent": 2,
-        "daily_loss_so_far": 0.016870215820356194,
+        "daily_loss_so_far": 0,
         "daily_status": "ACTIVE"
     },
     "trade_history": [
